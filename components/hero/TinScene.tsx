@@ -1,7 +1,7 @@
 "use client";
 
-import React, { Suspense, useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
+import React, { Suspense, useEffect, useMemo } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { Environment, ContactShadows } from "@react-three/drei";
 import * as THREE from "three";
 import { Tin } from "./Tin";
@@ -12,6 +12,16 @@ interface TinSceneProps {
   brandName?: string;
   brandColor?: string;
   prefersReducedMotion?: boolean;
+  isVisible?: boolean;
+}
+
+// Draws one fresh frame whenever the scene comes back into view or progress moves.
+function Redraw({ progress, isVisible }: { progress: number; isVisible: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (isVisible) invalidate();
+  }, [progress, isVisible, invalidate]);
+  return null;
 }
 
 function LightingRig({ progress }: { progress: number }) {
@@ -39,17 +49,32 @@ function LightingRig({ progress }: { progress: number }) {
   );
 }
 
+// Mounts once the environment map has downloaded, and redraws so the can picks
+// up its reflections. A second frame covers materials that recompile for it.
+function RedrawOnLoad() {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    invalidate();
+    const timer = window.setTimeout(() => invalidate(), 100);
+    return () => window.clearTimeout(timer);
+  }, [invalidate]);
+  return null;
+}
+
 export function TinScene({
   progress,
   brandName = "AURA",
   brandColor = "#0284c7",
   prefersReducedMotion = false,
+  isVisible = true,
 }: TinSceneProps) {
   return (
     <div className="w-full h-full">
       <Canvas
         camera={{ position: [0, 0, 5.0], fov: 42 }}
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
+        // Render only when something changes, and not at all off screen.
+        frameloop={isVisible ? "demand" : "never"}
         gl={{
           antialias: true,
           alpha: true,
@@ -59,6 +84,7 @@ export function TinScene({
         }}
         shadows
       >
+        <Redraw progress={progress} isVisible={isVisible} />
         <LightingRig progress={progress} />
         <Suspense fallback={null}>
           <group position={[0, -0.1, 0]}>
@@ -70,7 +96,10 @@ export function TinScene({
             />
             <Frost progress={progress} canRadius={0.94} canHeight={3.6} maxBeads={52} />
           </group>
+        </Suspense>
+        <Suspense fallback={null}>
           <Environment preset="city" />
+          <RedrawOnLoad />
         </Suspense>
         <ContactShadows
           position={[0, -1.9, 0]}

@@ -142,8 +142,10 @@ export function Tin({
   const baseColor = useMemo(() => new THREE.Color("#cbd5e1"), []);
   const icedColor = useMemo(() => new THREE.Color("#93c5fd"), []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (!groupRef.current) return;
+    // The gap since the last on-demand frame can be long; don't jump across it.
+    const step = Math.min(delta, 1 / 30);
 
     if (prefersReducedMotion) {
       groupRef.current.position.y = 0;
@@ -160,9 +162,15 @@ export function Tin({
     const targetTiltX = 0.08 - progress * 0.06;
     const targetTiltZ = Math.sin(progress * Math.PI) * 0.08;
 
-    groupRef.current.rotation.y = THREE.MathUtils.damp(groupRef.current.rotation.y, targetRotationY, 8, delta);
-    groupRef.current.rotation.x = THREE.MathUtils.damp(groupRef.current.rotation.x, targetTiltX, 8, delta);
-    groupRef.current.rotation.z = THREE.MathUtils.damp(groupRef.current.rotation.z, targetTiltZ, 8, delta);
+    groupRef.current.rotation.y = THREE.MathUtils.damp(groupRef.current.rotation.y, targetRotationY, 12, step);
+    groupRef.current.rotation.x = THREE.MathUtils.damp(groupRef.current.rotation.x, targetTiltX, 12, step);
+    groupRef.current.rotation.z = THREE.MathUtils.damp(groupRef.current.rotation.z, targetTiltZ, 12, step);
+
+    // Keep requesting frames until the rotation has settled.
+    const { x, y, z } = groupRef.current.rotation;
+    const remaining =
+      Math.abs(y - targetRotationY) + Math.abs(x - targetTiltX) + Math.abs(z - targetTiltZ);
+    if (remaining > 0.001) state.invalidate();
 
     // Surface cooling transition
     if (materialRef.current) {

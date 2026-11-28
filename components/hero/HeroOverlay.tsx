@@ -167,7 +167,7 @@ export function HeroOverlay({
           <span>PROGRESS</span>
           <div className="w-24 h-1 bg-white/10 rounded-full overflow-hidden">
             <div
-              className="h-full bg-cyan-400 transition-all duration-75"
+              className="h-full bg-cyan-400"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>

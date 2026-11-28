@@ -208,15 +208,19 @@ export function Frost({
         ref={instancedRef}
         args={[dropletGeometry, undefined, maxBeads]}
         frustumCulled={false}
+        visible={progress > 0.3}
       >
+        {/* Additive blending adds only the reflections on top of the can, which
+            reads as water without the cost of a transmission pass. */}
         <meshPhysicalMaterial
-          roughness={0.05}
-          transmission={0.92}
-          ior={1.33} // Water IOR
-          thickness={0.06}
+          color="#16324f"
+          metalness={0.35}
+          roughness={0.04}
           clearcoat={1.0}
-          clearcoatRoughness={0.05}
-          color="#dbeafe"
+          clearcoatRoughness={0.03}
+          envMapIntensity={1.8}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
           transparent
           opacity={Math.min(1, Math.max(0, (progress - 0.3) * 2.2))}
         />

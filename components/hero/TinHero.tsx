@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, Suspense } from "react";
+import React, { useRef, useEffect, useState, Suspense } from "react";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { TinScene } from "./TinScene";
 import { HeroOverlay } from "./HeroOverlay";
@@ -16,7 +16,17 @@ export function TinHero({
 }: TinHeroProps) {
   // 300vh scroll container ref
   const containerRef = useRef<HTMLDivElement>(null);
-  const { progress, prefersReducedMotion } = useScrollProgress(containerRef, 0.08);
+  const { progress, prefersReducedMotion } = useScrollProgress(containerRef, 0.12);
+
+  // The 3D scene stops rendering once the hero has scrolled out of view.
+  const [isVisible, setIsVisible] = useState(true);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setIsVisible(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Background gradient interpolation: deep obsidian (#05070a) shifting to cool glacial slate (#081426)
   const bgStyle = {
@@ -25,7 +35,6 @@ export function TinHero({
       : `radial-gradient(ellipse at 50% 45%, rgba(14, 116, 144, ${
           0.15 + progress * 0.22
         }) 0%, #040711 75%)`,
-    transition: "background 200ms ease-out",
   };
 
   return (
@@ -66,6 +75,7 @@ export function TinHero({
               brandName={brandName}
               brandColor={brandColor}
               prefersReducedMotion={prefersReducedMotion}
+              isVisible={isVisible}
             />
           </Suspense>
         </div>

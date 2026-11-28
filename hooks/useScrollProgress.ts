@@ -41,7 +41,8 @@ export function useScrollProgress(
 
     let currentSmoothed = 0;
     let targetProgress = 0;
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    let lastTime = 0;
 
     const calculateScroll = () => {
       const el = containerRef.current;
@@ -64,29 +65,36 @@ export function useScrollProgress(
       setRawProgress(targetProgress);
     };
 
-    const updateLoop = () => {
-      // Emil damping: smoothly ease toward target scroll value
-      // delta * factor ensures high frame-rate displays (120Hz/ProMotion) don't jitter
-      const diff = targetProgress - currentSmoothed;
-      if (Math.abs(diff) > 0.0001) {
-        currentSmoothed += diff * lerpFactor;
-        setProgress(Number(currentSmoothed.toFixed(4)));
-      } else if (currentSmoothed !== targetProgress) {
-        currentSmoothed = targetProgress;
-        setProgress(targetProgress);
-      }
-
-      animationFrameId = requestAnimationFrame(updateLoop);
+    // `lerpFactor` is the share of the gap closed per 60 Hz frame, scaled by the
+    // real frame time so slow and fast displays ease at the same speed.
+    // The loop stops once it has caught up.
+    const updateLoop = (time: number) => {
+      const elapsed = Math.min(0.1, lastTime ? (time - lastTime) / 1000 : 1 / 60);
+      lastTime = time;
+      const ease = 1 - Math.pow(1 - lerpFactor, elapsed * 60);
+      currentSmoothed += (targetProgress - currentSmoothed) * ease;
+      const settled = Math.abs(targetProgress - currentSmoothed) <= 0.0005;
+      if (settled) currentSmoothed = targetProgress;
+      setProgress(Number(currentSmoothed.toFixed(4)));
+      animationFrameId = settled ? 0 : requestAnimationFrame(updateLoop);
+      if (settled) lastTime = 0;
     };
 
-    window.addEventListener("scroll", calculateScroll, { passive: true });
-    window.addEventListener("resize", calculateScroll, { passive: true });
+    const onScroll = () => {
+      calculateScroll();
+      if (!animationFrameId) animationFrameId = requestAnimationFrame(updateLoop);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    // Start where the page already is, without animating from the top.
     calculateScroll();
-    animationFrameId = requestAnimationFrame(updateLoop);
+    currentSmoothed = targetProgress;
+    setProgress(targetProgress);
 
     return () => {
-      window.removeEventListener("scroll", calculateScroll);
-      window.removeEventListener("resize", calculateScroll);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(animationFrameId);
     };
   }, [containerRef, lerpFactor, prefersReducedMotion]);
