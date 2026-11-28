@@ -1,6 +1,9 @@
 "use client";
 
 import React from "react";
+import { Michroma } from "next/font/google";
+
+const wordmark = Michroma({ weight: "400", subsets: ["latin"] });
 
 interface HeroOverlayProps {
   progress: number;
@@ -63,21 +66,34 @@ export function HeroOverlay({
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col justify-between p-6 sm:p-10 md:p-14 pointer-events-none select-none">
+      {/* Shade that keeps the brand readable over the can's bright rim */}
+      <div className="absolute inset-x-0 top-0 -z-10 h-36 bg-gradient-to-b from-[#030712]/85 to-transparent" />
+
       {/* Top Brand Bar */}
-      <header className="w-full flex items-center justify-between pointer-events-auto">
+      <header className="w-full flex items-center justify-between gap-4 pointer-events-auto">
         <div className="flex items-center gap-3">
-          <div
-            className="w-3 h-3 rounded-full shadow-lg"
+          <span
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/15"
             style={{
-              backgroundColor: brandColor,
-              boxShadow: `0 0 14px ${brandColor}`,
+              background: `linear-gradient(145deg, ${brandColor}55, rgba(3, 7, 18, 0.85))`,
+              boxShadow: `0 0 22px ${brandColor}66`,
             }}
-          />
-          <span className="text-xs sm:text-sm font-mono tracking-[0.25em] text-white/90 uppercase font-semibold">
-            {brandName} LABS
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 64 64" className="h-5 w-5 fill-cyan-300">
+              <path d="M37 6L15 36h15l-4 22 23-32H34z" />
+            </svg>
+          </span>
+          <span className={`${wordmark.className} flex flex-col gap-1.5 uppercase leading-none [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.95))_drop-shadow(0_0_10px_rgba(0,0,0,0.9))]`}>
+            <span className="bg-gradient-to-r from-white via-sky-100 to-cyan-300 bg-clip-text text-base sm:text-lg tracking-[0.3em] text-transparent">
+              {brandName}
+            </span>
+            <span className="text-[8px] sm:text-[9px] tracking-[0.68em] text-cyan-100">
+              Labs
+            </span>
           </span>
         </div>
-        <div className="flex items-center gap-4 text-[11px] sm:text-xs tracking-widest uppercase font-mono text-white/50">
+        <div className="hidden min-[420px]:flex shrink-0 whitespace-nowrap items-center gap-4 text-[11px] sm:text-xs tracking-widest uppercase font-mono text-white/50">
           <span>Formula 0.3</span>
           <span className="w-1 h-1 rounded-full bg-white/20 hidden sm:inline-block" />
           <span className="hidden sm:inline-block">Cryo-Infused</span>
@@ -163,16 +179,8 @@ export function HeroOverlay({
 
       {/* Footer Navigation Bar */}
       <footer className="w-full flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-white/50">
-        <div className="flex items-center gap-2">
-          <span>PROGRESS</span>
-          <div className="w-24 h-1 bg-white/10 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-cyan-400"
-              style={{ width: `${Math.round(progress * 100)}%` }}
-            />
-          </div>
-          <span className="text-white/80 w-8">{Math.round(progress * 100)}%</span>
-        </div>
+        {/* Keeps the scroll prompt centred between the two footer columns */}
+        <div className="hidden sm:block sm:flex-1" />
 
         {/* Scroll Prompt */}
         <div
@@ -186,7 +194,7 @@ export function HeroOverlay({
           </div>
         </div>
 
-        <div className="hidden sm:block text-right">
+        <div className="hidden sm:block sm:flex-1 text-right">
           <span>CRYO-GEN V4 • RECYCLABLE ALUMINUM</span>
         </div>
       </footer>
