@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "./useReducedMotion";
 
 /**
  * useScrollProgress hook
@@ -17,27 +18,10 @@ export function useScrollProgress(
 ): { progress: number; rawProgress: number; prefersReducedMotion: boolean } {
   const [progress, setProgress] = useState(0);
   const [rawProgress, setRawProgress] = useState(0);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    // Respect user's accessibility reduced motion preference
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
-
-    const onMediaChange = (e: MediaQueryListEvent) => {
-      setPrefersReducedMotion(e.matches);
-    };
-
-    mediaQuery.addEventListener("change", onMediaChange);
-    return () => mediaQuery.removeEventListener("change", onMediaChange);
-  }, []);
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setProgress(1);
-      setRawProgress(1);
-      return;
-    }
+    if (prefersReducedMotion) return;
 
     let currentSmoothed = 0;
     let targetProgress = 0;
@@ -90,7 +74,7 @@ export function useScrollProgress(
     // Start where the page already is, without animating from the top.
     calculateScroll();
     currentSmoothed = targetProgress;
-    setProgress(targetProgress);
+    animationFrameId = requestAnimationFrame(updateLoop);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
@@ -99,5 +83,10 @@ export function useScrollProgress(
     };
   }, [containerRef, lerpFactor, prefersReducedMotion]);
 
-  return { progress, rawProgress, prefersReducedMotion };
+  // With reduced motion the scene is shown in its finished state.
+  return {
+    progress: prefersReducedMotion ? 1 : progress,
+    rawProgress: prefersReducedMotion ? 1 : rawProgress,
+    prefersReducedMotion,
+  };
 }

@@ -82,7 +82,7 @@ export function TinScene({
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.1,
         }}
-        shadows
+        shadows="percentage"
       >
         <Redraw progress={progress} isVisible={isVisible} />
         <LightingRig progress={progress} />
